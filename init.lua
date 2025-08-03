@@ -63,11 +63,11 @@ require("nvim-autopairs").setup()
 require("vague").setup({ transparent = true })
 require("lazydev").setup()
 require("barbar").setup()
-require("nvim-tree").setup({
+require("nvim-tree").setup {
 	view = {
 		width = 24
 	}
-})
+}
 
 local cmdrun = require("cmdrun")
 cmdrun.setup {
@@ -77,9 +77,10 @@ cmdrun.setup {
 map('<leader>zr', function() cmdrun.run { "zig", "build", "run" } end, "Zig [R]un")
 map('<leader>zb', function() cmdrun.run { "zig", "build" } end, "Zig [B]uild")
 map('<leader>zt', function() cmdrun.run { "zig", "build", "test" } end, "Zig [T]est")
+map('<leader>cb', function() cmdrun.run { "./cbuild" } end, "cbuild")
 map('<leader>ct', function() cmdrun.toggle() end, "Toggle CmdRun Window")
 
-vim.lsp.enable({ "lua_ls", "zls" })
+vim.lsp.enable({ "lua_ls", "zls", "clangd" })
 
 -- basic completions from LSP
 vim.api.nvim_create_autocmd('LspAttach', {
