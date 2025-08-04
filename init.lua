@@ -33,8 +33,8 @@ map('<leader>x', ':.lua<CR>', "Run Lua on line")
 map('<leader>x', ':lua<CR>', "Run Lua on line", 'v')
 
 -- next previous buffer
-map('H', ':bp<CR>', "Previous buffer")
-map('L', ':bn<CR>', "Next buffer")
+map('H', ':BufferPrevious<CR>', "Previous buffer")
+map('L', ':BufferNext<CR>', "Next buffer")
 
 map('<C-h>', '<C-w>h', "Previous Split")
 map('<C-l>', '<C-w>l', "Next Split")
