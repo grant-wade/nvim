@@ -82,8 +82,8 @@ map('<leader>ct', function() cmdrun.toggle() end, "Toggle CmdRun Window")
 
 local docview = require("docview")
 docview.setup {
-	window_type = "split",
-	split_position = "right",
+	-- window_type = "split",
+	-- split_position = "right",
 	width = 60
 }
 map("<leader>dv", docview.toggle, "Toggle DocView")
