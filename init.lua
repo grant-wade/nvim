@@ -89,6 +89,7 @@ docview.setup {
 map("<leader>dv", docview.toggle, "Toggle DocView")
 map("<leader>dp", docview.pin_current, "Pin current symbol")
 map("<leader>du", docview.unpin_current, "Unpin current symbol")
+map("<leader>dc", docview.clear_pinned, "Clear symbols")
 
 vim.lsp.enable({ "lua_ls", "zls", "clangd" })
 

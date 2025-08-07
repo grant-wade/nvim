@@ -32,6 +32,7 @@ function DocView.setup(opts)
   vim.api.nvim_create_user_command("DocViewToggle", DocView.toggle, {})
   vim.api.nvim_create_user_command("DocViewPin", DocView.pin_current, {})
   vim.api.nvim_create_user_command("DocViewUnpin", DocView.unpin_current, {})
+  vim.api.nvim_create_user_command("DocViewClear", DocView.clear_pinned, {})
 end
 
 function DocView.toggle()
@@ -336,6 +337,10 @@ function DocView.unpin_current()
   else
     vim.notify("Symbol not pinned: " .. symbol, vim.log.levels.INFO)
   end
+end
+
+function DocView.clear_pinned()
+	DocView.state.pinned = {}
 end
 
 -- Setup cursor autocmds
