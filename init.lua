@@ -78,6 +78,7 @@ map('<leader>zr', function() cmdrun.run { "zig", "build", "run" } end, "Zig [R]u
 map('<leader>zb', function() cmdrun.run { "zig", "build" } end, "Zig [B]uild")
 map('<leader>zt', function() cmdrun.run { "zig", "build", "test" } end, "Zig [T]est")
 map('<leader>cb', function() cmdrun.run { "./cbuild" } end, "cbuild")
+map('<leader>cr', function() cmdrun.run { "./cbuild", "run" } end, "cbuild")
 map('<leader>ct', function() cmdrun.toggle() end, "Toggle CmdRun Window")
 
 local docview = require("docview")
