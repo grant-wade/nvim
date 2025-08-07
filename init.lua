@@ -80,6 +80,16 @@ map('<leader>zt', function() cmdrun.run { "zig", "build", "test" } end, "Zig [T]
 map('<leader>cb', function() cmdrun.run { "./cbuild" } end, "cbuild")
 map('<leader>ct', function() cmdrun.toggle() end, "Toggle CmdRun Window")
 
+local docview = require("docview")
+docview.setup {
+	window_type = "split",
+	split_position = "right",
+	width = 60
+}
+map("<leader>dv", docview.toggle, "Toggle DocView")
+map("<leader>dp", docview.pin_current, "Pin current symbol")
+map("<leader>du", docview.unpin_current, "Unpin current symbol")
+
 vim.lsp.enable({ "lua_ls", "zls", "clangd" })
 
 -- basic completions from LSP
