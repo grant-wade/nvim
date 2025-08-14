@@ -52,7 +52,7 @@ vim.pack.add({
 	{ src = "https://github.com/nvim-tree/nvim-web-devicons" },
 	{ src = "https://github.com/romgrk/barbar.nvim" },
 	{ src = "https://github.com/nvim-tree/nvim-tree.lua" },
-	{ src = "https://github.com/Olical/conjure" },
+	-- { src = "https://github.com/Olical/conjure" },
 	{ src = "https://github.com/bakpakin/fennel.vim" },
 	{ src = "https://github.com/gpanders/nvim-parinfer" },
 })

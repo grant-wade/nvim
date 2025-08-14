@@ -10,5 +10,11 @@
 (fn add-github-dependency [repo]
   (add-dependency (.. "https://github.com/" repo)))
 
+(fn add-github-dependecies [repos]
+  (each [_ value (ipairs repos)]
+    (add-github-dependency value)))
+
+(add-github-dependency "vague2k/vague.nvim")
+
 {: map}
 
