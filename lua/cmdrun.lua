@@ -73,7 +73,7 @@ local function open_split(focus)
 	vim.wo[state.win].number = false
 	vim.wo[state.win].relativenumber = false
 	vim.wo[state.win].cursorline = false
-	vim.wo[state.win].wrap = false
+	vim.wo[state.win].wrap = true
 
 	return state.win
 end
