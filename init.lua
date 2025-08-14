@@ -7,15 +7,13 @@ vim.opt.tabstop = 4
 vim.opt.wrap = false
 vim.opt.swapfile = false
 vim.g.mapleader = " "
+vim.g.maplocalleader = ","
 vim.opt.winborder = "rounded"
 vim.opt.cmdheight = 0
 
-local map = function(keys, func, desc, mode)
-	if mode == nil then
-		mode = 'n'
-	end
-	vim.keymap.set(mode, keys, func, { desc = desc })
-end
+local config_dir = vim.fn.stdpath('config')
+local settings = require("fennel").install().dofile(config_dir .. "/lua/settings.fnl")
+local map = settings.map
 
 -- configure some non-plugin keymap
 map('<leader>o', ':source ~/.config/nvim/init.lua<CR>', 'Realod nvim config')
@@ -54,7 +52,9 @@ vim.pack.add({
 	{ src = "https://github.com/nvim-tree/nvim-web-devicons" },
 	{ src = "https://github.com/romgrk/barbar.nvim" },
 	{ src = "https://github.com/nvim-tree/nvim-tree.lua" },
-	-- { src = "https://github.com/github/copilot.vim" },
+	{ src = "https://github.com/Olical/conjure" },
+	{ src = "https://github.com/bakpakin/fennel.vim" },
+	{ src = "https://github.com/gpanders/nvim-parinfer" },
 })
 
 -- plugin setup
@@ -63,6 +63,7 @@ require("nvim-autopairs").setup()
 require("vague").setup({ transparent = true })
 require("lazydev").setup()
 require("barbar").setup()
+
 require("nvim-tree").setup {
 	view = {
 		width = 24
@@ -74,6 +75,7 @@ cmdrun.setup {
 	split_width = 48,
 	open_on_run = true,
 }
+
 map('<leader>zr', function() cmdrun.run { "zig", "build", "run" } end, "Zig [R]un")
 map('<leader>zb', function() cmdrun.run { "zig", "build" } end, "Zig [B]uild")
 map('<leader>zt', function() cmdrun.run { "zig", "build", "test" } end, "Zig [T]est")
@@ -91,7 +93,7 @@ map("<leader>dp", docview.pin_current, "Pin current symbol")
 map("<leader>du", docview.unpin_current, "Unpin current symbol")
 map("<leader>dc", docview.clear_pinned, "Clear symbols")
 
-vim.lsp.enable({ "lua_ls", "zls", "clangd" })
+vim.lsp.enable({ "lua_ls", "zls", "clangd", "fennel" })
 
 -- basic completions from LSP
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -112,11 +114,14 @@ map('<leader><leader>', builtin.find_files, 'Find files')
 map('gd', builtin.lsp_definitions, 'Goto Definition')
 map('gr', builtin.lsp_references, 'Goto References')
 map('gi', builtin.lsp_implementations, 'Goto Implementations')
-map('<leader>e', ":Oil<CR>", "Oil File Manager")
+-- map('<leader>e', ":Oil<CR>", "Oil File Manager")
 map('<leader>cf', vim.lsp.buf.format, "Format File")
 map("<leader>sf", "<cmd>Telescope find_files<cr>", "Find File")
 map("<leader>sb", "<cmd>Telescope buffers<cr>", "Find Buffer")
 map("<leader>sg", "<cmd>Telescope live_grep<cr>", "Live Grep")
+
+map("<leader>le", "<cmd>ConjureEval<cr>", "Evaluate Line")
+
 
 -- set color scheme and statusline color to none
 vim.cmd("colorscheme vague")
@@ -153,4 +158,5 @@ wk.add({
 	{ "<leader>b", group = "Buffer" },
 	{ "<leader>v", group = "View" },
 	{ "<leader>c", group = "Code" },
+	{ "<leader>d", group = "Docs" },
 })
