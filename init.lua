@@ -1,6 +1,15 @@
 
 require("fennel").install()
-require("lua/settings")
+require("settings")
+
+-- display diagnostic at end of line
+vim.diagnostic.config({
+	virtual_text = {
+		prefix = '*',
+		suffix = '',
+	},
+})
+
 
 vim.api.nvim_create_autocmd('LspAttach', {
 	callback = function(ev)

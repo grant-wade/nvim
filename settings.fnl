@@ -2,7 +2,8 @@
 ;; ====     Helper Functions     ==== ;;
 ;; ================================== ;;
 
-(local config-dir (vim.fn.stdpath "config"))
+;; surpress lsp error on any line with vim
+(local vim vim)
 
 (fn vim-opt [field value]
     (tset vim.opt field value))
@@ -29,7 +30,7 @@
       (. keymap :desc)
       (. keymap :mode))))
 
-(var *packages* [])
+(local *packages* [])
 
 (fn load-dependencies []
     (vim.pack.add *packages*))
@@ -193,7 +194,7 @@
 ;; ====    LSP and Other     ==== ;;
 ;; ============================== ;;
 
-(vim.lsp.enable ["lua_ls" "zls" "clangd" "fennel"])
+(vim.lsp.enable ["lua_ls" "zls" "clangd" "fennel_ls"])
 (vim.cmd "colorscheme vague")
 (vim.cmd ":hi statusline guibg=NONE")
 (vim.cmd "set completeopt+=noselect")
