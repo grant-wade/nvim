@@ -1,6 +1,8 @@
 
-require("fennel").install()
-require("settings")
+local config_path = vim.fn.stdpath("config")
+local fennel = require("fennel").install()
+
+fennel.dofile(config_path .. "/settings.fnl")
 
 -- display diagnostic at end of line
 vim.diagnostic.config({
