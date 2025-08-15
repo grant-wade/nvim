@@ -57,38 +57,41 @@
   (let [wk (require :which-key)]
     ((. wk :add) groups)))
 
-(macro zig-build []
-  `(fn [] ((. (require :cmdrun) :run) ["zig" "build"])))
+(macro require-run [target func args?]
+  `(fn [] ((. (require ,target) ,func) ,args?)))
 
-(macro zig-build-run []
-  `(fn [] ((. (require :cmdrun) :run) ["zig" "build" "run"])))
+(fn zig-build []
+  (require-run :cmdrun :run ["zig" "build"]))
 
-(macro zig-build-test []
-  `(fn [] ((. (require :cmdrun) :run) ["zig" "build" "test"])))
+(fn zig-build-run []
+  (require-run :cmdrun :run ["zig" "build" "run"]))
 
-(macro toggle-cmdrun-split []
-  `(fn [] ((. (require :cmdrun) :toggle))))
+(fn zig-build-test []
+  (require-run :cmdrun :run ["zig" "build" "test"]))
 
-(macro docview-toggle []
-  `(fn [] ((. (require :docview) :toggle))))
+(fn toggle-cmdrun-split []
+  (require-run :cmdrun :toggle))
 
-(macro docview-pin-current []
-  `(fn [] ((. (require :docview) "pin_current"))))
+(fn docview-toggle []
+  (require-run :docview :toggle))
 
-(macro docview-unpin-current []
-  `(fn [] ((. (require :docview) "unpin_current"))))
+(fn docview-pin-current []
+  (require-run :docview "pin_current"))
 
-(macro docview-clear-pinned []
-  `(fn [] ((. (require :docview) "clear_pinned"))))
+(fn docview-unpin-current []
+  (require-run :docview "unpin_current"))
 
-(macro telescope-lsp-definitions []
-  `(fn [] ((. (require "telescope.builtin") "lsp_definitions"))))
+(fn docview-clear-pinned []
+  (require-run :docview "clear_current"))
 
-(macro telescope-lsp-references []
-  `(fn [] ((. (require "telescope.builtin") "lsp_references"))))
+(fn telescope-lsp-definitions []
+  (require-run "telescope.builtin" "lsp_definitions"))
 
-(macro telescope-lsp-implementations []
-  `(fn [] ((. (require "telescope.builtin") "lsp_implementations"))))
+(fn telescope-lsp-references []
+  (require-run "telescope.builtin" "lsp_references"))
+
+(fn telescope-lsp-implementations []
+  (require-run "telescope.builtin" "lsp_implementations"))
 
 
 ;; ================================ ;;
@@ -194,6 +197,5 @@
 (vim.cmd "colorscheme vague")
 (vim.cmd ":hi statusline guibg=NONE")
 (vim.cmd "set completeopt+=noselect")
-(tset vim.diagnostic :config {"virtual_text" {:prefix "*" :suffix ""}})
 
 {}
