@@ -101,6 +101,7 @@
 (vim-opts {:number         true 
            :relativenumber true 
            :signcolumn     "yes"
+           :shiftwidth     4
            :tabstop        4
            :wrap           false
            :swapfile       false
@@ -127,7 +128,8 @@
    "romgrk/barbar.nvim"
    "nvim-tree/nvim-tree.lua"
    "bakpakin/fennel.vim"
-   "gpanders/nvim-parinfer"])
+   "gpanders/nvim-parinfer"
+   "MeanderingProgrammer/render-markdown.nvim"])
 
 (load-dependencies)
 
@@ -160,6 +162,7 @@
    {:keys "<leader>e"        :cmd "<cmd>Oil<CR>"                            :desc "Oil File Manager"}
    {:keys "<leader>o"        :cmd "<cmd>source ~/.config/nvim/init.lua<CR>" :desc "Reload Nvim Config"}
    {:keys "<BS>"             :cmd "<C-o>"                                   :desc "Goto Previous Checkpoint"}
+   {:keys "<leader>cf"       :cmd vim.lsp.buf.format                        :desc "Format File"}
    {:keys "<leader>r"        :cmd vim.diagnostic.open_float                 :desc "Error messages"}
    {:keys "<leader>x"        :cmd "<cmd>.lua<CR>"                           :desc "Run Lua on line"}
    {:keys "<C-h>"            :cmd "<C-w>h"                                  :desc "Previous Split"}

@@ -1,4 +1,7 @@
 
+local loader = require("loader")
+loader.load(vim.fn.stdpath("config") .. "/lua/plugins")
+
 local config_path = vim.fn.stdpath("config")
 local fennel = require("fennel").install()
 
