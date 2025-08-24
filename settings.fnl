@@ -103,6 +103,7 @@
            :signcolumn     "yes"
            :shiftwidth     4
            :tabstop        4
+           :shiftwidth     4
            :wrap           false
            :swapfile       false
            :winborder      "rounded"
@@ -156,17 +157,24 @@
    {:keys "<leader>q"        :cmd "<cmd>quit<CR>"                           :desc "Quit"}
    {:keys "<leader>bd"       :cmd "<cmd>BufferClose<CR>"                    :desc "Buffer Delete"}
    {:keys "<leader>bp"       :cmd "<cmd>BufferPin<CR>"                      :desc "Buffer Pin"}
+   {:keys "<leader>bb"       :cmd "<cmd>BufferFirst<CR>"                    :desc "First Buffer"}
+   {:keys "<leader>bl"       :cmd "<cmd>BufferLast<CR>"                     :desc "Last Buffer"}
+   {:keys "<leader>bo"       :cmd "<cmd>BufferCloseAllButCurrent<CR>"       :desc "Close all but current buffer"}
    {:keys "H"                :cmd "<cmd>BufferPrevious<CR>"                 :desc "Previous Buffer"}
    {:keys "L"                :cmd "<cmd>BufferNext<CR>"                     :desc "Next Buffer"}
    {:keys "<leader>vs"       :cmd "<cmd>vs<CR>"                             :desc "Vertical Split"}
+   {:keys "<leader>hs"       :cmd "<cmd>split<CR>"                          :desc "Horizontal Split"}
    {:keys "<leader>e"        :cmd "<cmd>Oil<CR>"                            :desc "Oil File Manager"}
    {:keys "<leader>o"        :cmd "<cmd>source ~/.config/nvim/init.lua<CR>" :desc "Reload Nvim Config"}
    {:keys "<BS>"             :cmd "<C-o>"                                   :desc "Goto Previous Checkpoint"}
    {:keys "<leader>cf"       :cmd vim.lsp.buf.format                        :desc "Format File"}
-   {:keys "<leader>r"        :cmd vim.diagnostic.open_float                 :desc "Error messages"}
+   {:keys "<leader>ce"       :cmd vim.diagnostic.open_float                 :desc "Error messages"}
+   {:keys "<leader>cf"       :cmd vim.lsp.buf.format                        :desc "Format Buffer"}
    {:keys "<leader>x"        :cmd "<cmd>.lua<CR>"                           :desc "Run Lua on line"}
    {:keys "<C-h>"            :cmd "<C-w>h"                                  :desc "Previous Split"}
    {:keys "<C-l>"            :cmd "<C-w>l"                                  :desc "Next Split"}
+   {:keys "<C-j>"            :cmd "<C-w>j"                                  :desc "Down Split"}
+   {:keys "<C-k>"            :cmd "<C-w>k"                                  :desc "Up Split"}
    {:keys "T"                :cmd "<cmd>NvimTreeToggle<CR>"                 :desc "Open File Tree"}
    {:keys "<leader>x"        :cmd "<cmd>lua<CR>"                            :desc "Run Lua in selection" :mode "v"}
    {:keys "<leader>zb"       :cmd (zig-build)                               :desc "Zig build"}
@@ -202,4 +210,4 @@
 (vim.cmd ":hi statusline guibg=NONE")
 (vim.cmd "set completeopt+=noselect")
 
-{}
+{} 
