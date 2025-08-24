@@ -130,6 +130,7 @@
    "nvim-tree/nvim-tree.lua"
    "bakpakin/fennel.vim"
    "gpanders/nvim-parinfer"
+   "KabbAmine/zeavim.vim"
    "MeanderingProgrammer/render-markdown.nvim"])
 
 (load-dependencies)
@@ -188,6 +189,8 @@
    {:keys "gd"               :cmd (telescope-lsp-definitions)               :desc "Clear symbol"}
    {:keys "gr"               :cmd (telescope-lsp-references)                :desc "Clear symbol"}
    {:keys "gi"               :cmd (telescope-lsp-implementations)           :desc "Clear symbol"}
+   {:keys "<leader>zz"       :cmd "<cmd>Zeavim<CR>"                         :desc "Zeavim"}
+   {:keys "<leader>zz"       :cmd "<cmd>ZeavimV<CR>"                        :desc "Zeavim On Selection"}
    {:keys "<leader><leader>" :cmd "<cmd>Telescope find_files<CR>"           :desc "Find Files"}
    {:keys "<leader>sf"       :cmd "<cmd>Telescope find_files<CR>"           :desc "Find Files"}
    {:keys "<leader>sb"       :cmd "<cmd>Telescope buffers<CR>"              :desc "Find Buffers"}
