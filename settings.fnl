@@ -118,6 +118,7 @@
 
 (add-github-dependecies 
   ["vague2k/vague.nvim"
+   "darianmorat/gruvdark.nvim"
    "stevearc/oil.nvim"
    "neovim/nvim-lspconfig"
    "windwp/nvim-autopairs"
@@ -141,7 +142,8 @@
    {:name :nvim-autopairs}
    {:name :lazydev}
    {:name :which-key :opts {:preset "helix"}}
-   {:name :vague     :opts {:transparent true}}
+   {:name :gruvdark  :opts {:transparent true}}
+   ; {:name :vague     :opts {:transparent true}}
    {:name :nvim-tree :opts {:view {:width 24}}}
    {:name :cmdrun    :opts {"split_width" 24
                             "open_on_run" true}}
@@ -209,7 +211,7 @@
 ;; ============================== ;;
 
 (vim.lsp.enable ["lua_ls" "zls" "clangd" "fennel_ls"])
-(vim.cmd "colorscheme vague")
+(vim.cmd "colorscheme gruvdark")
 (vim.cmd ":hi statusline guibg=NONE")
 (vim.cmd "set completeopt+=noselect")
 
