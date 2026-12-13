@@ -1,10 +1,8 @@
--- lua/docview.lua
 local DocView = {}
 
 DocView.config = {
 	width = 80,
 	height = 20,
-	pinned = {},
 	remove_go_to_links = true,
 	update_delay = 100,
 	window_type = "floating", -- "floating" or "split"
@@ -13,8 +11,8 @@ DocView.config = {
 		buftype = "nofile",
 		bufhidden = "hide",
 		swapfile = false,
-		filetype = "docview"
-	}
+		filetype = "docview",
+	},
 }
 
 DocView.state = {
@@ -22,10 +20,87 @@ DocView.state = {
 	win = nil,
 	current_doc = nil,
 	pinned = {},
-	last_request_time = 0,
-	pending_request = nil,
-	render_scheduled = false
+	timer = nil,
+	cancel_request = nil,
 }
+
+local ns = vim.api.nvim_create_namespace("docview")
+
+local split_directions = {
+	left = "left",
+	right = "right",
+	top = "above",
+	bottom = "below",
+}
+
+local function find_buffer()
+	if DocView.state.buf and vim.api.nvim_buf_is_valid(DocView.state.buf) then
+		return DocView.state.buf
+	end
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if vim.bo[buf].filetype == DocView.config.buf_opts.filetype then
+			DocView.state.buf = buf
+			return buf
+		end
+	end
+end
+
+local function find_window()
+	local win = DocView.state.win
+	if win and vim.api.nvim_win_is_valid(win) then
+		return win
+	end
+	local buf = find_buffer()
+	DocView.state.win = buf and vim.fn.win_findbuf(buf)[1] or nil
+	return DocView.state.win
+end
+
+local function ensure_buffer()
+	local buf = find_buffer()
+	if buf then
+		return buf
+	end
+	buf = vim.api.nvim_create_buf(false, true)
+	for option, value in pairs(DocView.config.buf_opts) do
+		vim.bo[buf][option] = value
+	end
+	pcall(vim.treesitter.start, buf, "markdown")
+	DocView.state.buf = buf
+	return buf
+end
+
+local function set_window_options(win)
+	local wo = vim.wo[win]
+	wo.wrap = true
+	wo.linebreak = true
+	wo.number = false
+	wo.relativenumber = false
+	wo.signcolumn = "no"
+	wo.cursorline = false
+	wo.conceallevel = 2
+end
+
+local function float_config()
+	return {
+		relative = "editor",
+		width = DocView.config.width,
+		height = DocView.config.height,
+		row = 1,
+		col = math.max(0, vim.o.columns - DocView.config.width - 1),
+		style = "minimal",
+	}
+end
+
+local function split_config()
+	local position = DocView.config.split_position
+	local config = { split = split_directions[position] or "right", win = -1 }
+	if position == "top" or position == "bottom" then
+		config.height = DocView.config.height
+	else
+		config.width = DocView.config.width
+	end
+	return config
+end
 
 function DocView.setup(opts)
 	DocView.config = vim.tbl_deep_extend("force", DocView.config, opts or {})
@@ -36,160 +111,81 @@ function DocView.setup(opts)
 end
 
 function DocView.toggle()
-	if DocView.state.win and vim.api.nvim_win_is_valid(DocView.state.win) then
-		vim.api.nvim_win_close(DocView.state.win, true)
+	local win = find_window()
+	if win then
+		pcall(vim.api.nvim_win_close, win, true)
 		DocView.state.win = nil
 	else
 		DocView.open_window()
-		DocView.update_documentation()
+		DocView._perform_update()
 	end
 end
 
 function DocView.open_window()
-	-- Create buffer if it doesn't exist or is invalid
-	if not DocView.state.buf or not vim.api.nvim_buf_is_valid(DocView.state.buf) then
-		DocView.state.buf = vim.api.nvim_create_buf(false, true)
-		for option, value in pairs(DocView.config.buf_opts) do
-			vim.api.nvim_buf_set_var(DocView.state.buf, option, value)
-		end
-	end
-
-	-- Handle different window types
-	if DocView.config.window_type == "split" then
-		DocView._open_split_window()
-	else
-		DocView._open_floating_window()
-	end
-end
-
-function DocView._open_floating_window()
-	local win_opts = {
-		relative = "editor",
-		width = DocView.config.width,
-		height = DocView.config.height,
-		row = 1,
-		col = vim.o.columns - DocView.config.width - 1,
-		style = "minimal",
-		border = "rounded"
-	}
-
-	DocView.state.win = vim.api.nvim_open_win(DocView.state.buf, true, win_opts)
-	vim.api.nvim_win_set_var(DocView.state.win, "wrap", true)
-	vim.api.nvim_win_set_var(DocView.state.win, "linebreak", true)
-end
-
-function DocView._open_split_window()
-	-- Save current window to return to it after creating split
-	local original_win = vim.api.nvim_get_current_win()
-
-	-- Create the split based on configuration
-	local cmd = ""
-	if DocView.config.split_position == "left" then
-		cmd = "topleft vsp"
-	elseif DocView.config.split_position == "right" then
-		cmd = "botright vsp"
-	elseif DocView.config.split_position == "top" then
-		cmd = "topleft sp"
-	elseif DocView.config.split_position == "bottom" then
-		cmd = "botright sp"
-	end
-
-	-- Execute the split command
-	vim.cmd(cmd)
-
-	-- Get the newly created window
-	local new_win = vim.api.nvim_get_current_win()
-	DocView.state.win = new_win
-
-	-- Set the buffer in the new window
-	vim.api.nvim_win_set_buf(new_win, DocView.state.buf)
-
-	-- Configure the window size
-	if DocView.config.split_position == "left" or DocView.config.split_position == "right" then
-		vim.cmd("vertical resize " .. DocView.config.width)
-	else
-		vim.cmd("resize " .. DocView.config.height)
-	end
-
-	-- Set window options
-	vim.api.nvim_win_set_var(new_win, "wrap", true)
-	vim.api.nvim_win_set_var(new_win, "linebreak", true)
-
-	-- Move back to original window
-	vim.api.nvim_set_current_win(original_win)
+	local buf = ensure_buffer()
+	local config = DocView.config.window_type == "split" and split_config() or float_config()
+	DocView.state.win = vim.api.nvim_open_win(buf, false, config)
+	set_window_options(DocView.state.win)
+	DocView.render_documentation()
 end
 
 function DocView.update_documentation()
-	if not DocView.state.win or not vim.api.nvim_win_is_valid(DocView.state.win) then
+	if not find_window() then
 		return
 	end
-
-	local current_time = vim.loop.hrtime() / 1000000
-	local time_since_last = current_time - DocView.state.last_request_time
-
-	if DocView.state.pending_request then
-		DocView.state.pending_request = nil
+	if not DocView.state.timer then
+		DocView.state.timer = vim.uv.new_timer()
 	end
-
-	if time_since_last < DocView.config.update_delay then
-		local delay = DocView.config.update_delay - time_since_last
-		vim.defer_fn(function()
-			if DocView.state.win and vim.api.nvim_win_is_valid(DocView.state.win) then
-				DocView._perform_update()
-			end
-		end, delay)
-		return
-	end
-
-	DocView._perform_update()
+	DocView.state.timer:stop()
+	DocView.state.timer:start(DocView.config.update_delay, 0, vim.schedule_wrap(DocView._perform_update))
 end
 
 function DocView._perform_update()
-	DocView.state.last_request_time = vim.loop.hrtime() / 1000000
-
-	local cursor = vim.api.nvim_win_get_cursor(0)
-	local params = {
-		textDocument = vim.lsp.util.make_text_document_params(),
-		position = { line = cursor[1] - 1, character = cursor[2] }
-	}
-
-	DocView.state.pending_request = vim.lsp.buf_request(0, "textDocument/hover", params,
-		function(err, result, ctx, config)
-			DocView.state.pending_request = nil
-
-			if err or not result or not result.contents then
-				DocView.state.current_doc = nil
-				DocView.schedule_render()
-				return
-			end
-
-			local doc = vim.lsp.util.convert_input_to_markdown_lines(result.contents)
-
-			if DocView.config.remove_go_to_links then
-				doc = DocView.remove_go_to_links(doc)
-			end
-
-			local symbol = DocView.get_current_symbol()
-			local key = symbol .. ":" .. ctx.bufnr
-
-			DocView.state.current_doc = {
-				symbol = symbol,
-				doc = doc,
-				bufnr = ctx.bufnr
-			}
-
-			DocView.schedule_render()
-		end)
-end
-
-function DocView.schedule_render()
-	if DocView.state.render_scheduled then
+	if not find_window() then
 		return
 	end
+	local buf = vim.api.nvim_get_current_buf()
+	if buf == DocView.state.buf then
+		return
+	end
+	if #vim.lsp.get_clients({ bufnr = buf, method = "textDocument/hover" }) == 0 then
+		return
+	end
+	if DocView.state.cancel_request then
+		DocView.state.cancel_request()
+	end
 
-	DocView.state.render_scheduled = true
-	vim.schedule(function()
-		DocView.state.render_scheduled = false
+	local win = vim.api.nvim_get_current_win()
+	local symbol = DocView.get_current_symbol()
+	DocView.state.cancel_request = vim.lsp.buf_request_all(buf, "textDocument/hover", function(client)
+		return vim.lsp.util.make_position_params(win, client.offset_encoding)
+	end, function(results)
+		DocView.state.cancel_request = nil
+		local doc = {}
+		for _, response in pairs(results) do
+			local contents = response.result and response.result.contents
+			if contents then
+				local lines = vim.lsp.util.convert_input_to_markdown_lines(contents)
+				if #doc > 0 and #lines > 0 then
+					table.insert(doc, "---")
+				end
+				vim.list_extend(doc, lines)
+			end
+		end
+		if DocView.config.remove_go_to_links then
+			doc = DocView.remove_go_to_links(doc)
+		end
+
+		if vim.trim(table.concat(doc, "\n")) == "" then
+			DocView.state.current_doc = nil
+		else
+			DocView.state.current_doc = {
+				key = symbol .. ":" .. buf,
+				symbol = symbol,
+				doc = doc,
+				bufnr = buf,
+			}
+		end
 		DocView.render_documentation()
 	end)
 end
@@ -202,11 +198,7 @@ function DocView.remove_go_to_links(lines)
 		if line:match("^```") then
 			in_code_block = not in_code_block
 			table.insert(filtered_lines, line)
-		elseif not in_code_block then
-			if not line:match("^%s*[Gg]o to %[[^%]]+%]%(.+%)$") then
-				table.insert(filtered_lines, line)
-			end
-		else
+		elseif in_code_block or not line:match("^%s*[Gg]o to %[[^%]]+%]%(.+%)$") then
 			table.insert(filtered_lines, line)
 		end
 	end
@@ -214,127 +206,116 @@ function DocView.remove_go_to_links(lines)
 	return filtered_lines
 end
 
-function DocView.render_documentation()
-	if not DocView.state.buf or not vim.api.nvim_buf_is_valid(DocView.state.buf) then
-		return
-	end
+--- Appends `doc_data` to `lines` in at most `max_lines` lines and records its header row in `headers`.
+local function add_documentation(lines, headers, doc_data, max_lines, is_pinned)
+	table.insert(lines, (is_pinned and " " or " ") .. doc_data.symbol)
+	table.insert(headers, #lines - 1)
 
-	local lines = {}
-	local pinned_count = vim.tbl_count(DocView.state.pinned)
-	local has_current = DocView.state.current_doc ~= nil
-
-	-- Calculate available space differently for split windows
-	local available_height
-	if DocView.config.window_type == "split" and DocView.state.win and vim.api.nvim_win_is_valid(DocView.state.win) then
-		available_height = vim.api.nvim_win_get_height(DocView.state.win) - 2
-	else
-		available_height = DocView.config.height - 2
-	end
-
-	local pinned_lines = available_height
-	local current_lines = 0
-
-	if has_current and pinned_count > 0 then
-		pinned_lines = math.max(5, math.floor(available_height * 0.7))
-		current_lines = available_height - pinned_lines
-	elseif has_current then
-		current_lines = available_height
-	elseif pinned_count == 0 then
-		lines = { "No documentation available" }
-		vim.api.nvim_buf_set_lines(DocView.state.buf, 0, -1, false, lines)
-		return
-	end
-
-	if pinned_count > 0 then
-		local max_pinned_lines = pinned_lines / math.max(1, pinned_count)
-
-		for key, doc_data in pairs(DocView.state.pinned) do
-			lines = DocView.add_documentation(
-				lines,
-				doc_data,
-				math.floor(max_pinned_lines),
-				true
-			)
-		end
-	end
-
-	if has_current then
-		if pinned_count > 0 then
-			table.insert(lines, "---")
-		end
-
-		lines = DocView.add_documentation(
-			lines,
-			DocView.state.current_doc,
-			current_lines,
-			false
-		)
-	end
-
-	vim.api.nvim_buf_set_lines(DocView.state.buf, 0, -1, false, lines)
-end
-
-function DocView.add_documentation(lines, doc_data, max_lines, is_pinned)
-	local header = (is_pinned and " " or " ") .. doc_data.symbol
-	table.insert(lines, header)
-
-	local content_lines = vim.list_slice(doc_data.doc, 1, max_lines - 1)
-	for _, line in ipairs(content_lines) do
+	local body_lines = math.max(1, max_lines - 1)
+	for _, line in ipairs(vim.list_slice(doc_data.doc, 1, body_lines)) do
 		table.insert(lines, "  " .. line)
 	end
-
-	if #doc_data.doc > max_lines - 1 then
+	if #doc_data.doc > body_lines then
 		table.insert(lines, "  ...")
 	end
-
 	table.insert(lines, "")
-	return lines
+end
+
+function DocView.render_documentation()
+	local buf = find_buffer()
+	if not buf then
+		return
+	end
+
+	local win = find_window()
+	local available_height = (win and vim.api.nvim_win_get_height(win) or DocView.config.height) - 2
+	local pinned = DocView.state.pinned
+	local current = DocView.state.current_doc
+	local lines, headers = {}, {}
+
+	if not current and #pinned == 0 then
+		lines = { "No documentation available" }
+	else
+		local pinned_lines = available_height
+		local current_lines = available_height
+		if current and #pinned > 0 then
+			pinned_lines = math.max(5, math.floor(available_height * 0.7))
+			current_lines = available_height - pinned_lines
+		end
+
+		for _, doc_data in ipairs(pinned) do
+			add_documentation(lines, headers, doc_data, math.floor(pinned_lines / #pinned), true)
+		end
+		if current then
+			if #pinned > 0 then
+				table.insert(lines, "---")
+			end
+			add_documentation(lines, headers, current, current_lines, false)
+		end
+	end
+
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+	vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+	for _, row in ipairs(headers) do
+		vim.api.nvim_buf_set_extmark(buf, ns, row, 0, { line_hl_group = "Title" })
+	end
 end
 
 function DocView.get_current_symbol()
-	local word = vim.fn.expand("<cword>")
 	local line = vim.api.nvim_get_current_line()
-	local cursor = vim.api.nvim_win_get_cursor(0)
+	local col = vim.api.nvim_win_get_cursor(0)[2] + 1
 
 	local patterns = {
 		{ "[a-zA-Z_][a-zA-Z0-9_]*%.[a-zA-Z_][a-zA-Z0-9_]*", 0 },
-		{ "[a-zA-Z_][a-zA-Z0-9_]*%([a-zA-Z0-9_, ]*%)",      -1 },
-		{ "[a-zA-Z_][a-zA-Z0-9_]*",                         0 }
+		{ "[a-zA-Z_][a-zA-Z0-9_]*%([a-zA-Z0-9_, ]*%)", -1 },
+		{ "[a-zA-Z_][a-zA-Z0-9_]*", 0 },
 	}
 
-	for _, pattern in ipairs(patterns) do
-		local p, offset = pattern[1], pattern[2]
-		for match in line:gmatch(p) do
-			local start_pos = line:find(match, 1, true)
-			local end_pos = start_pos + #match - 1
-			if cursor[2] + 1 >= start_pos and cursor[2] + 1 <= end_pos + offset then
-				return match
+	for _, entry in ipairs(patterns) do
+		local pattern, offset = entry[1], entry[2]
+		local init = 1
+		while true do
+			local first, last = line:find(pattern, init)
+			if not first then
+				break
 			end
+			if col >= first and col <= last + offset then
+				return line:sub(first, last)
+			end
+			init = last + 1
 		end
 	end
 
-	return word
+	return vim.fn.expand("<cword>")
+end
+
+local function find_pinned(key)
+	for i, doc_data in ipairs(DocView.state.pinned) do
+		if doc_data.key == key then
+			return i
+		end
+	end
 end
 
 function DocView.pin_current()
-	if not DocView.state.current_doc then
+	local current = DocView.state.current_doc
+	if not current then
 		vim.notify("No documentation to pin", vim.log.levels.WARN)
 		return
 	end
 
-	local key = DocView.state.current_doc.symbol .. ":" .. DocView.state.current_doc.bufnr
-
-	DocView.state.pinned[key] = vim.deepcopy(DocView.state.current_doc)
-	DocView.schedule_render()
+	local index = find_pinned(current.key) or #DocView.state.pinned + 1
+	DocView.state.pinned[index] = vim.deepcopy(current)
+	DocView.render_documentation()
 end
 
 function DocView.unpin_current()
 	local symbol = DocView.get_current_symbol()
-	local key = symbol .. ":" .. vim.api.nvim_get_current_buf()
+	local index = find_pinned(symbol .. ":" .. vim.api.nvim_get_current_buf())
 
-	if DocView.state.pinned[key] then
-		DocView.state.pinned[key] = nil
-		DocView.schedule_render()
+	if index then
+		table.remove(DocView.state.pinned, index)
+		DocView.render_documentation()
 	else
 		vim.notify("Symbol not pinned: " .. symbol, vim.log.levels.INFO)
 	end
@@ -342,46 +323,26 @@ end
 
 function DocView.clear_pinned()
 	DocView.state.pinned = {}
+	DocView.render_documentation()
 end
 
--- Setup cursor autocmds
-local function setup_cursor_autocmds()
-	local group = vim.api.nvim_create_augroup("DocView", { clear = true })
+local group = vim.api.nvim_create_augroup("DocView", { clear = true })
 
-	vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
-		group = group,
-		callback = function()
-			if DocView.state.win and vim.api.nvim_win_is_valid(DocView.state.win) then
-				DocView.update_documentation()
-			end
+vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertLeave" }, {
+	group = group,
+	callback = function()
+		DocView.update_documentation()
+	end,
+})
+
+vim.api.nvim_create_autocmd("VimResized", {
+	group = group,
+	callback = function()
+		local win = find_window()
+		if win and DocView.config.window_type ~= "split" then
+			vim.api.nvim_win_set_config(win, float_config())
 		end
-	})
-
-	vim.api.nvim_create_autocmd("InsertLeave", {
-		group = group,
-		callback = function()
-			if DocView.state.win and vim.api.nvim_win_is_valid(DocView.state.win) then
-				DocView.update_documentation()
-			end
-		end
-	})
-
-	-- Handle window resizing for floating windows
-	vim.api.nvim_create_autocmd("VimResized", {
-		group = group,
-		callback = function()
-			if DocView.state.win and vim.api.nvim_win_is_valid(DocView.state.win)
-				and DocView.config.window_type == "floating" then
-				-- Reopen floating window in new position
-				if DocView.state.win and vim.api.nvim_win_is_valid(DocView.state.win) then
-					vim.api.nvim_win_close(DocView.state.win, true)
-				end
-				DocView.open_window()
-			end
-		end
-	})
-end
-
-setup_cursor_autocmds()
+	end,
+})
 
 return DocView

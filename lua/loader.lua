@@ -1,5 +1,5 @@
 -- lua/loader.lua
-local uv = vim and vim.loop or require("luv")
+local uv = vim and vim.uv or require("luv")
 
 local M = {}
 
@@ -51,6 +51,9 @@ local function preload_file(path, modname, overwrite)
 
 	package.preload[modname] = function()
 		return chunk()
+	end
+	if overwrite then
+		package.loaded[modname] = nil
 	end
 end
 

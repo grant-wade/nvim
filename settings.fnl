@@ -256,6 +256,9 @@
    {:keys "<leader>zb"       :cmd (require-run :cmdrun :run ["zig" "build"])         :desc "Zig Build"}
    {:keys "<leader>zr"       :cmd (require-run :cmdrun :run ["zig" "build" "run"])   :desc "Zig Build Run"}
    {:keys "<leader>zt"       :cmd (require-run :cmdrun :run ["zig" "build" "test"])  :desc "Zig Build Test"}
+   {:keys "<leader>zl"       :cmd (require-run :cmdrun :rerun)                       :desc "Rerun Last Command"}
+   {:keys "<leader>zs"       :cmd (require-run :cmdrun :stop)                        :desc "Stop Running Command"}
+   {:keys "<leader>sq"       :cmd (telescope :quickfix)                              :desc "Quickfix List"}
    {:keys "<leader>dv"       :cmd (require-run :docview :toggle)                     :desc "Toggle DocView"}
    {:keys "<leader>dp"       :cmd (require-run :docview :pin_current)                :desc "Pin Current Symbol"}
    {:keys "<leader>du"       :cmd (require-run :docview :unpin_current)              :desc "Unpin Current Symbol"}
